@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 (2026-12-13)
+
+- Menus and submenus use the toolbar theme: dark background, one checkmark column, an arrow on items that open a submenu.
+- Clicking outside an open menu now closes it.
+
 ## 0.2.0 (2026-12-13)
 
 - Reorder buttons: drag them (or use the arrows) in **Customize buttons**. **Default order** puts them back.
