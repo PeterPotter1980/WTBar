@@ -2,7 +2,7 @@
 
 A toolbar for [Windows Terminal](https://github.com/microsoft/terminal) that sits just outside the Terminal window and gives you one-click buttons for splits, panes, tabs, fonts, SSH hosts, history, workspaces, snippets, runbooks, an AI command helper and more. Every button can be hidden or shown at any time.
 
-Most buttons are shortcuts to features Windows Terminal already has. WTBar makes them one click instead of a key combo you have to remember, and adds extras like SSH hosts, workspaces, runbooks and an AI helper. It's a ~400 KB app that uses no CPU while you're not clicking it.
+Most buttons are shortcuts to features Windows Terminal already has. WTBar makes them one click instead of a key combo you have to remember, and adds extras like SSH hosts, workspaces, runbooks and an AI helper. `WTBar.exe` is about 400 KB because it uses the .NET runtime already on your PC; `WTBar-standalone.exe` bundles .NET and is about 62 MB. Either way it uses no CPU while you're not clicking it.
 
 ![WTBar docked on top of Windows Terminal](docs/hero.png)
 
