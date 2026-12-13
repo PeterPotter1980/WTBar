@@ -21,7 +21,7 @@ jobs:
           dotnet publish -c Release -r win-x64 -p:PublishSingleFile=true -p:Version=$v -o out
         shell: pwsh
       - name: Release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: out/WTBar.exe
-          generate_release_notes: true
+        run: gh release create "$env:GITHUB_REF_NAME" out/WTBar.exe --title "WTBar $env:GITHUB_REF_NAME" --generate-notes
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
