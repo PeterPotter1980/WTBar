@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.4 (2026-12-13)
+
+- Only one copy of WTBar runs at a time; starting a second one says it's already running instead of drawing a second toolbar.
+
 ## 0.2.3 (2026-12-13)
 
 - Clicking the toolbar no longer undocks it; it only floats if you actually drag it somewhere.
