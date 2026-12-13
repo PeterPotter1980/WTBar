@@ -1,0 +1,6 @@
+bin/
+obj/
+backup/
+/screenshot-*.png
+*.user
+.vs/
