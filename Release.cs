@@ -63,6 +63,37 @@ partial class Bar
         });
     }
 
+    // ---------- update check ----------
+
+    public const string Repo = "PeterPotter1980/WTBar";
+
+    // At most once a day: asks GitHub for the latest release and offers it in a toast.
+    async void CheckForUpdate(bool force = false)
+    {
+        if (!force && (!cfg.CheckUpdates || (DateTime.Now - cfg.LastUpdateCheck).TotalHours < 20)) return;
+        try
+        {
+            using var req = new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Get, $"https://api.github.com/repos/{Repo}/releases/latest");
+            req.Headers.UserAgent.ParseAdd("WTBar");
+            req.Headers.Accept.ParseAdd("application/vnd.github+json");
+            using var res = await http.SendAsync(req);
+            if (!res.IsSuccessStatusCode) return;
+            var rel = System.Text.Json.Nodes.JsonNode.Parse(await res.Content.ReadAsStringAsync());
+            cfg.LastUpdateCheck = DateTime.Now; cfg.Save();
+            var tag = (string?)rel?["tag_name"] ?? "";
+            var url = (string?)rel?["html_url"] ?? $"https://github.com/{Repo}/releases/latest";
+            var mine = typeof(Bar).Assembly.GetName().Version ?? new Version(0, 0);
+            if (!Version.TryParse(tag.TrimStart('v'), out var latest) || latest <= new Version(mine.Major, mine.Minor, Math.Max(0, mine.Build)))
+            {
+                if (force) new Toast(this, "WTBar is up to date", $"You have {mine.ToString(3)}, the newest release.", false).Show();
+                return;
+            }
+            new Toast(this, $"WTBar {latest} is out", $"You have {mine.ToString(3)}. Click to open the download page.", false,
+                () => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })).Show();
+        }
+        catch { }
+    }
+
     // ---------- start with Windows ----------
 
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";

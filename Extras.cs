@@ -43,11 +43,21 @@ partial class Bar
         return s.Trim();
     }
 
-    // Drops the buttons the user hid, then tidies separators left with nothing between them.
+    // Puts the buttons in the user's order and drops the hidden ones, then tidies separators left with nothing between them.
     void ApplyHidden(Panel panel)
     {
+        var items = panel.Children.Cast<UIElement>().ToList();
+        bool IsSep(UIElement e) => e is Border b && b.Child == null;
+        if (cfg.Order.Count > 0)
+        {
+            // A custom order has no groups, so separators go; anything without an id (the grip) stays in front.
+            int Rank(UIElement e, int i) { var id = ButtonId(e); var k = id == null ? -1 : cfg.Order.IndexOf(id); return id == null ? -1 : k >= 0 ? k : cfg.Order.Count + i; }
+            items = items.Where(e => !IsSep(e)).Select((e, i) => (e, r: Rank(e, i))).OrderBy(x => x.r).Select(x => x.e).ToList();
+            panel.Children.Clear();
+            foreach (var e in items) panel.Children.Add(e);
+        }
         allButtons.Clear();
-        foreach (var e in panel.Children.Cast<UIElement>().ToList())
+        foreach (var e in items)
         {
             var id = ButtonId(e);
             if (id == null) continue;
@@ -55,7 +65,6 @@ partial class Bar
             if (!allButtons.Any(b => b.Id == id)) allButtons.Add((id, tb?.Text ?? "▦", tb?.FontFamily.Source ?? "Segoe UI"));
             if (cfg.Hidden.Contains(id)) panel.Children.Remove(e);
         }
-        bool IsSep(UIElement e) => e is Border b && b.Child == null;
         UIElement? prev = null;
         foreach (var e in panel.Children.Cast<UIElement>().ToList())
         {
@@ -66,45 +75,88 @@ partial class Bar
 
     Window? customizeWin;
 
+    void MoveButton(string id, string? beforeId)
+    {
+        var order = allButtons.Select(b => b.Id).ToList();
+        order.Remove(id);
+        int at = beforeId == null ? order.Count : Math.Max(0, order.IndexOf(beforeId));
+        order.Insert(at, id);
+        cfg.Order = order; cfg.Save(); Build(); if (cfg.Dock != "float") ApplyDock();
+    }
+
     void OpenCustomize()
     {
         if (customizeWin != null) { customizeWin.Activate(); return; }
         var fg = new SolidColorBrush(theme.Fg); var acc = new SolidColorBrush(theme.Accent);
         var list = new StackPanel { Margin = new Thickness(10, 4, 10, 10) };
-        foreach (var (id, glyph, font) in allButtons)
+
+        Button Arrow(string text, string tip) => new() { Content = text, ToolTip = tip, Width = 24, Margin = new Thickness(2, 0, 0, 0), Padding = new Thickness(0),
+            Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = acc, Cursor = System.Windows.Input.Cursors.Hand };
+
+        void Fill()
         {
-            var row = new StackPanel { Orientation = Orientation.Horizontal };
-            row.Children.Add(new TextBlock { Text = glyph, FontFamily = new FontFamily(font + ", Segoe MDL2 Assets"), FontSize = 15, Width = 28, Foreground = acc, VerticalAlignment = VerticalAlignment.Center });
-            row.Children.Add(new TextBlock { Text = id, Foreground = fg, VerticalAlignment = VerticalAlignment.Center });
-            var cb = new CheckBox { Content = row, IsChecked = !cfg.Hidden.Contains(id), Margin = new Thickness(0, 3, 0, 3), Foreground = fg, VerticalContentAlignment = VerticalAlignment.Center };
-            var key = id;
-            void Changed(object? s, RoutedEventArgs a)
+            list.Children.Clear();
+            var ids = allButtons.Select(b => b.Id).ToList();
+            foreach (var (id, glyph, font) in allButtons)
             {
-                bool hidden = cfg.Hidden.Contains(key);
-                if (cb.IsChecked == true && hidden) cfg.Hidden.Remove(key);
-                else if (cb.IsChecked != true && !hidden) cfg.Hidden.Add(key);
-                else return;
-                cfg.Save(); Build(); if (cfg.Dock != "float") ApplyDock();
+                var key = id;
+                var grip = new TextBlock { Text = "⠿", Foreground = acc, FontSize = 14, Width = 18, VerticalAlignment = VerticalAlignment.Center, Cursor = System.Windows.Input.Cursors.SizeAll, ToolTip = "Drag to reorder" };
+                var row = new StackPanel { Orientation = Orientation.Horizontal };
+                row.Children.Add(new TextBlock { Text = glyph, FontFamily = new FontFamily(font + ", Segoe MDL2 Assets"), FontSize = 15, Width = 28, Foreground = acc, VerticalAlignment = VerticalAlignment.Center });
+                row.Children.Add(new TextBlock { Text = id, Foreground = fg, VerticalAlignment = VerticalAlignment.Center });
+                var cb = new CheckBox { Content = row, IsChecked = !cfg.Hidden.Contains(id), Margin = new Thickness(0, 3, 0, 3), Foreground = fg, VerticalContentAlignment = VerticalAlignment.Center };
+                void Changed(object? s, RoutedEventArgs a)
+                {
+                    bool hidden = cfg.Hidden.Contains(key);
+                    if (cb.IsChecked == true && hidden) cfg.Hidden.Remove(key);
+                    else if (cb.IsChecked != true && !hidden) cfg.Hidden.Add(key);
+                    else return;
+                    cfg.Save(); Build(); if (cfg.Dock != "float") ApplyDock();
+                }
+                cb.Checked += Changed; cb.Unchecked += Changed;
+                int i = ids.IndexOf(key);
+                var up = Arrow("▲", "Move up"); var down = Arrow("▼", "Move down");
+                up.Visibility = i > 0 ? Visibility.Visible : Visibility.Hidden; down.Visibility = i < ids.Count - 1 ? Visibility.Visible : Visibility.Hidden;
+                up.Click += (_, _) => { MoveButton(key, ids[i - 1]); Fill(); };
+                down.Click += (_, _) => { MoveButton(key, i + 2 < ids.Count ? ids[i + 2] : null); Fill(); };
+                var line = new DockPanel { AllowDrop = true, Background = Brushes.Transparent, Tag = key };
+                DockPanel.SetDock(grip, Dock.Left); DockPanel.SetDock(down, Dock.Right); DockPanel.SetDock(up, Dock.Right);
+                line.Children.Add(grip); line.Children.Add(down); line.Children.Add(up); line.Children.Add(cb);
+                grip.MouseMove += (_, e) => { if (e.LeftButton == System.Windows.Input.MouseButtonState.Pressed) DragDrop.DoDragDrop(grip, key, DragDropEffects.Move); };
+                line.DragOver += (_, e) => { e.Effects = DragDropEffects.Move; e.Handled = true; };
+                line.Drop += (_, e) =>
+                {
+                    if (e.Data.GetData(typeof(string)) is not string moved || moved == key) return;
+                    // Dropping on the lower half of a row puts the button after it.
+                    bool after = e.GetPosition(line).Y > line.ActualHeight / 2;
+                    int j = ids.IndexOf(key) + (after ? 1 : 0);
+                    MoveButton(moved, j < ids.Count ? ids[j] : null);
+                    Dispatcher.BeginInvoke(Fill);
+                };
+                list.Children.Add(line);
             }
-            cb.Checked += Changed; cb.Unchecked += Changed;
-            list.Children.Add(cb);
         }
-        var showAll = new Button { Content = "Show all", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(10, 0, 10, 10), HorizontalAlignment = HorizontalAlignment.Left };
+        Fill();
+
+        var showAll = new Button { Content = "Show all", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 8, 0) };
+        var resetOrder = new Button { Content = "Default order", Padding = new Thickness(10, 3, 10, 3) };
+        var bottom = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 0, 10, 10) };
+        bottom.Children.Add(showAll); bottom.Children.Add(resetOrder);
         var root = new DockPanel();
-        var head = new TextBlock { Text = "CUSTOMIZE BUTTONS   ·   untick to hide; right-click the bar to get back here", Foreground = acc, FontSize = 11, Margin = new Thickness(10, 10, 10, 4) };
-        DockPanel.SetDock(head, Dock.Top); DockPanel.SetDock(showAll, Dock.Bottom);
-        root.Children.Add(head); root.Children.Add(showAll);
+        var head = new TextBlock { Text = "CUSTOMIZE BUTTONS   ·   untick to hide, drag ⠿ or use ▲▼ to reorder; right-click the bar to get back here", Foreground = acc, FontSize = 11, Margin = new Thickness(10, 10, 10, 4), TextWrapping = TextWrapping.Wrap };
+        DockPanel.SetDock(head, Dock.Top); DockPanel.SetDock(bottom, Dock.Bottom);
+        root.Children.Add(head); root.Children.Add(bottom);
         root.Children.Add(new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         customizeWin = new Window
         {
-            Title = "WTBar: customize buttons", Width = 420, Height = Math.Min(720, SystemParameters.WorkArea.Height - 80), Topmost = true,
+            Title = "WTBar: customize buttons", Width = 440, Height = Math.Min(720, SystemParameters.WorkArea.Height - 80), Topmost = true,
             WindowStartupLocation = WindowStartupLocation.CenterScreen, Background = new SolidColorBrush(theme.Bg), Content = root, ShowInTaskbar = true,
         };
-        showAll.Click += (_, _) => { cfg.Hidden.Clear(); cfg.Save(); Build(); foreach (var cb in list.Children.OfType<CheckBox>()) cb.IsChecked = true; };
+        showAll.Click += (_, _) => { cfg.Hidden.Clear(); cfg.Save(); Build(); if (cfg.Dock != "float") ApplyDock(); Fill(); };
+        resetOrder.Click += (_, _) => { cfg.Order.Clear(); cfg.Save(); Build(); if (cfg.Dock != "float") ApplyDock(); Fill(); };
         customizeWin.Closed += (_, _) => customizeWin = null;
         customizeWin.Show();
     }
-
     // ---------- tab history, for toasts that know which tab ran the command ----------
 
     // One stretch of time during which a given tab was the one in front.

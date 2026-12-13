@@ -11,17 +11,31 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
       - name: Publish
+        shell: pwsh
         run: |
           $v = "${{ github.ref_name }}".TrimStart("v")
+          # Small exe that needs the .NET 10 Desktop Runtime.
           dotnet publish -c Release -r win-x64 -p:PublishSingleFile=true -p:Version=$v -o out
+          # Bigger exe with .NET bundled, for machines without the runtime.
+          dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:Version=$v -o full
+          Copy-Item full/WTBar.exe out/WTBar-standalone.exe
+      - name: Release notes
         shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}".TrimStart("v")
+          $log = Get-Content CHANGELOG.md -Raw
+          $m = [regex]::Match($log, "(?ms)^## $([regex]::Escape($v)).*?\r?\n(.*?)(?=^## |\z)")
+          $notes = if ($m.Success) { $m.Groups[1].Value.Trim() } else { "" }
+          $notes += "`n`n**Downloads:** ``WTBar.exe`` needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0). ``WTBar-standalone.exe`` is bigger but needs nothing else."
+          Set-Content release-notes.md $notes
       - name: Release
-        run: gh release create "$env:GITHUB_REF_NAME" out/WTBar.exe --title "WTBar $env:GITHUB_REF_NAME" --generate-notes
         shell: pwsh
+        run: gh release create "$env:GITHUB_REF_NAME" out/WTBar.exe out/WTBar-standalone.exe --title "WTBar $env:GITHUB_REF_NAME" --notes-file release-notes.md
         env:
           GH_TOKEN: ${{ github.token }}
+

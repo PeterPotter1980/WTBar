@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 (2026-12-13)
+
+- Reorder buttons: drag them (or use the arrows) in **Customize buttons**. **Default order** puts them back.
+- Update check: a toast tells you when a newer release is out, at most once a day. Turn it off, or check by hand, in the Dock menu.
+- New download, `WTBar-standalone.exe`, with .NET bundled, for machines without the .NET 10 Desktop Runtime.
+- Release notes on GitHub now come from this changelog.
+
 ## 0.1.0 (2026-12-12)
 
 First public release.

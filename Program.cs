@@ -109,6 +109,9 @@ class Settings
     public bool OneRow { get; set; } = true;
     public bool ShowStats { get; set; } = true;
     public List<string> Hidden { get; set; } = new();
+    public List<string> Order { get; set; } = new();
+    public bool CheckUpdates { get; set; } = true;
+    public DateTime LastUpdateCheck { get; set; }
     public bool AutoTabColor { get; set; } = true;
     public List<string> ColorRoots { get; set; } = new();
     public bool RunAsAdmin { get; set; }
@@ -226,6 +229,7 @@ partial class Bar : Window
         {
             Native.NoActivate(this);
             RegisterHotkeys(new WindowInteropHelper(this).Handle);
+        CheckForUpdate();
             HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)!.AddHook((IntPtr h, int msg, IntPtr w, IntPtr l, ref bool handled) =>
             {
                 if (msg == 0x0232) OnResizeEnd();   // WM_EXITSIZEMOVE
@@ -462,6 +466,8 @@ partial class Bar : Window
         Check("Snap to right side (vertical)", cfg.Dock == "right", () => SetDock("right")),
         Item("Customize buttons...", OpenCustomize),
         Check("Start with Windows", StartsWithWindows(), () => SetStartWithWindows(!StartsWithWindows())),
+        Check("Tell me when a new version is out", cfg.CheckUpdates, () => { cfg.CheckUpdates = !cfg.CheckUpdates; cfg.Save(); }),
+        Item($"Check for updates now (you have {typeof(Bar).Assembly.GetName().Version?.ToString(3)})", () => CheckForUpdate(true)),
         Check("Show CPU / RAM graph", cfg.ShowStats, () => { cfg.ShowStats = !cfg.ShowStats; cfg.Save(); Build(); }),
         Check("Single row (extra buttons behind »)", cfg.OneRow, () => { cfg.OneRow = !cfg.OneRow; cfg.Save(); Build(); if (cfg.Dock != "float") ApplyDock(); }),
     };

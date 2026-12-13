@@ -8,8 +8,10 @@ Most buttons are shortcuts to features Windows Terminal already has. WTBar makes
 
 ## Install
 
-1. Install the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64) if you don't have it.
-2. Download `WTBar.exe` from the [latest release](../../releases/latest) and run it. It is a single file; put it anywhere.
+1. Download from the [latest release](../../releases/latest):
+   - `WTBar.exe` (under 1 MB) if you have the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64), or
+   - `WTBar-standalone.exe` (about 60 MB) if you don't want to install anything else.
+2. Run it. It is a single file; put it anywhere.
 3. Optional: **Dock → Start with Windows**.
 
 The exe is not code-signed yet, so Windows SmartScreen may say it "protected your PC" the first time. Click **More info → Run anyway**.
@@ -72,7 +74,7 @@ The toolbar shows itself whenever a Terminal window is in front and hides otherw
 | 31 | Profiles | Opens any of your Terminal profiles in a new tab. |
 | 32 | Layouts & workspaces | Opens a saved pane layout or workspace (see `config.json` below). |
 | 33 | Snippets | Types a saved command. `{{name}}` or `{{name:default}}` placeholders are asked for first. |
-| 34 | Dock | Float, or snap to the top, left or right outside edge of the Terminal window. Also: Customize buttons, Start with Windows, CPU/RAM graph on or off, single-row mode. |
+| 34 | Dock | Float, or snap to the top, left or right outside edge of the Terminal window. Also: Customize buttons, Start with Windows, update check, CPU/RAM graph on or off, single-row mode. |
 | 35 | Color theme | Ten toolbar themes. |
 | 36 | Pane close X | Shows a small X on every pane so you can close panes with the mouse. |
 | 37 | Pin | Keeps the toolbar visible when Terminal is not in front. |
@@ -84,7 +86,7 @@ The toolbar stays on one row: buttons that don't fit move behind a **»** button
 
 ## Customize the toolbar
 
-Right-click an empty spot on the toolbar (or use **Dock → Customize buttons...**) and untick the buttons you don't want. Changes apply immediately and are remembered. **Show all** brings everything back.
+Right-click an empty spot on the toolbar (or use **Dock → Customize buttons...**). Untick the buttons you don't want, and drag the ⠿ handle (or use ▲ ▼) to put them in your own order. Changes apply immediately and are remembered. **Show all** and **Default order** undo them.
 
 ![Customize buttons](docs/customize.png)
 
