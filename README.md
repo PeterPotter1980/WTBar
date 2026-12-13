@@ -25,7 +25,7 @@ The exe is not code-signed yet, so Windows SmartScreen may say it "protected you
 ## Build from source
 
 ```powershell
-git clone https://github.com/<you>/WTBar.git
+git clone https://github.com/PeterPotter1980/WTBar.git
 cd WTBar
 dotnet build -c Release
 .\bin\Release\net10.0-windows\WTBar.exe
@@ -33,13 +33,17 @@ dotnet build -c Release
 
 WTBar runs as a normal program. It sends keystrokes to Terminal and reads its panes through UI Automation, and Windows only allows that between programs at the same level, so if it finds a Terminal running as administrator it restarts itself as administrator (one UAC prompt) and remembers to start that way from then on.
 
-By default the toolbar snaps to the top of the Terminal window, outside it. If Terminal is maximized, WTBar shrinks it just enough to make room for the toolbar above, on whichever monitor Terminal is on. Use **Dock** to snap it to the left or right side instead, or to float it anywhere; it remembers your choice and position.
+By default the toolbar snaps to the top of the Terminal window, outside it, and is as wide as the window. It follows the window when you move, resize, maximize or snap it (Win+arrow keys or snap layouts). If there's no room above Terminal, for example when it's maximized or snapped, WTBar shrinks the window just enough to fit the toolbar above it, on whichever monitor Terminal is on. When Terminal goes fullscreen (F11), the toolbar sits just inside its top edge so you can always switch back.
+
+Use **Dock** to snap it to the left or right side instead. To give it a custom spot, drag it by the ⋮ grip or any empty space: it floats there and remembers the position. A plain click never undocks it. To dock it again, drop it on Terminal's top edge or choose **Dock → Snap to top of Terminal**.
 
 The toolbar shows itself whenever a Terminal window is in front and hides otherwise (use **Pin** to keep it visible).
 
 ## The buttons
 
 ![Numbered toolbar](docs/bar-numbered.png)
+
+The picture shows every button on two rows (**Dock → Single row** off).
 
 | # | Button | What it does |
 |---|--------|--------------|
@@ -117,6 +121,8 @@ Click the status button (38) and choose **Install shell bridge**. This adds one 
 
 ## Menus
 
+Menus follow the toolbar's color theme. A ✓ marks the current choice, and › marks an item that opens a submenu.
+
 | Terminal look | Tab | Layouts & workspaces | Dock |
 |---|---|---|---|
 | ![](docs/menu-look.png) | ![](docs/menu-tab.png) | ![](docs/menu-layouts.png) | ![](docs/menu-dock.png) |
@@ -137,7 +143,7 @@ All in `%APPDATA%\WTBar`:
 
 | File | Contents |
 |------|----------|
-| `settings.json` | Toolbar state: theme, dock, size, hidden buttons (`Hidden`), hotkeys, toast threshold (`ToastSeconds`), project folders for tab colors (`ColorRoots`), AI provider and model. |
+| `settings.json` | Toolbar state: theme, dock, size, hidden buttons (`Hidden`), button order (`Order`), update check (`CheckUpdates`), hotkeys, toast threshold (`ToastSeconds`), project folders for tab colors (`ColorRoots`), AI provider and model. |
 | `config.json` | Your layouts, workspaces, snippets and SSH hosts. Created with examples on first run. |
 | `runbooks\*.md` | Runbooks for the side panel. |
 | `wt-backups\` | A copy of Terminal's `settings.json` from before each change WTBar made. |
