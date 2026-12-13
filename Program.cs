@@ -110,7 +110,8 @@ class Settings
     public bool ShowStats { get; set; } = true;
     public List<string> Hidden { get; set; } = new();
     public bool AutoTabColor { get; set; } = true;
-    public List<string> ColorRoots { get; set; } = new() { @"C:\Projects" };
+    public List<string> ColorRoots { get; set; } = new();
+    public bool RunAsAdmin { get; set; }
     public string AiModel { get; set; } = "claude-sonnet-5-5";
     public string AiProvider { get; set; } = "auto";
 
@@ -460,6 +461,7 @@ partial class Bar : Window
         Check("Snap to left side (vertical)", cfg.Dock == "left", () => SetDock("left")),
         Check("Snap to right side (vertical)", cfg.Dock == "right", () => SetDock("right")),
         Item("Customize buttons...", OpenCustomize),
+        Check("Start with Windows", StartsWithWindows(), () => SetStartWithWindows(!StartsWithWindows())),
         Check("Show CPU / RAM graph", cfg.ShowStats, () => { cfg.ShowStats = !cfg.ShowStats; cfg.Save(); Build(); }),
         Check("Single row (extra buttons behind »)", cfg.OneRow, () => { cfg.OneRow = !cfg.OneRow; cfg.Save(); Build(); if (cfg.Dock != "float") ApplyDock(); }),
     };
@@ -651,7 +653,7 @@ partial class Bar : Window
                 var wt = lastWt;
                 var frame = wt != IntPtr.Zero && Native.IsWindowVisible(wt) && !Native.IsIconic(wt) ? Native.Frame(wt) : Rect.Empty;
                 var panes = new List<(AutomationElement, Rect)>();
-                if (!frame.IsEmpty && fg == wt) SampleTab(wt);
+                if (!frame.IsEmpty && fg == wt) { CheckElevation(wt); SampleTab(wt); }
                 if (!frame.IsEmpty && fg == wt && cfg.PaneClose)
                 {
                     var els = AutomationElement.FromHandle(wt).FindAll(TreeScope.Descendants, termCond);
@@ -1032,6 +1034,7 @@ partial class Bar : Window
     [STAThread]
     static void Main()
     {
+        if (Bar.ElevateAtStartup(Settings.Load())) return;
         var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
         app.DispatcherUnhandledException += (_, e) =>
         {

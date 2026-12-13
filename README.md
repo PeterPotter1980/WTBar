@@ -6,13 +6,21 @@ Most buttons are shortcuts to features Windows Terminal already has. WTBar makes
 
 ![WTBar docked on top of Windows Terminal](docs/hero.png)
 
+## Install
+
+1. Install the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64) if you don't have it.
+2. Download `WTBar.exe` from the [latest release](../../releases/latest) and run it. It is a single file; put it anywhere.
+3. Optional: **Dock → Start with Windows**.
+
+The exe is not code-signed yet, so Windows SmartScreen may say it "protected your PC" the first time. Click **More info → Run anyway**.
+
 ## Requirements
 
 - Windows 10 or 11 with Windows Terminal (Store or MSI version)
-- [.NET 10 SDK](https://dotnet.microsoft.com/download) to build
+- [.NET 10 SDK](https://dotnet.microsoft.com/download) to build from source
 - Optional: PowerShell 7 (for the shell bridge), [zoxide](https://github.com/ajeetdsouza/zoxide) (for Jump), an Anthropic API key or a signed-in AI CLI (for the AI helper)
 
-## Build and run
+## Build from source
 
 ```powershell
 git clone https://github.com/<you>/WTBar.git
@@ -21,7 +29,7 @@ dotnet build -c Release
 .\bin\Release\net10.0-windows\WTBar.exe
 ```
 
-WTBar asks for administrator rights on start. It sends keystrokes to Terminal and reads its panes through UI Automation, and Windows only allows that when WTBar runs at the same level as Terminal. If your Terminal profiles run as administrator, WTBar has to as well.
+WTBar runs as a normal program. It sends keystrokes to Terminal and reads its panes through UI Automation, and Windows only allows that between programs at the same level, so if it finds a Terminal running as administrator it restarts itself as administrator (one UAC prompt) and remembers to start that way from then on.
 
 By default the toolbar snaps to the top of the Terminal window, outside it. If Terminal is maximized, WTBar shrinks it just enough to make room for the toolbar above, on whichever monitor Terminal is on. Use **Dock** to snap it to the left or right side instead, or to float it anywhere; it remembers your choice and position.
 
@@ -60,11 +68,11 @@ The toolbar shows itself whenever a Terminal window is in front and hides otherw
 | 27 | Terminal look | Color scheme (including WTBar neon schemes), opacity, acrylic, font, font size and the retro CRT effect. Every change backs up your Terminal settings first and can be undone from the same menu. |
 | 28 | Tab sidebar | A panel beside the window that lists every tab. Click one to jump to it. |
 | 29 | Runbooks | Markdown files from `%APPDATA%\WTBar\runbooks` shown in the side panel. Code blocks get **Run** and **Type** buttons. |
-| 30 | Tab | Rename the tab, set a tab color, change opacity in 10% steps, and turn "reopen my tabs and panes when Terminal starts" on or off. |
+| 30 | Tab | Rename the tab, set a tab color, change opacity in 10% steps, choose project folders for automatic tab colors, and turn "reopen my tabs and panes when Terminal starts" on or off. |
 | 31 | Profiles | Opens any of your Terminal profiles in a new tab. |
 | 32 | Layouts & workspaces | Opens a saved pane layout or workspace (see `config.json` below). |
 | 33 | Snippets | Types a saved command. `{{name}}` or `{{name:default}}` placeholders are asked for first. |
-| 34 | Dock | Float, or snap to the top, left or right outside edge of the Terminal window. Also: Customize buttons, CPU/RAM graph on or off, single-row mode. |
+| 34 | Dock | Float, or snap to the top, left or right outside edge of the Terminal window. Also: Customize buttons, Start with Windows, CPU/RAM graph on or off, single-row mode. |
 | 35 | Color theme | Ten toolbar themes. |
 | 36 | Pane close X | Shows a small X on every pane so you can close panes with the mouse. |
 | 37 | Pin | Keeps the toolbar visible when Terminal is not in front. |
@@ -101,7 +109,7 @@ Click the status button (38) and choose **Install shell bridge**. This adds one 
 
 - The status button shows the last result (`✓ 1.2s`, `✗ exit 1`).
 - A toast appears when a command that took longer than 10 seconds finishes and you are in another app or another tab. Click the toast to jump back to the tab that ran it.
-- Tabs get an automatic color per project: every folder under `C:\Projects\<name>` gets its own color. Change the roots with `ColorRoots` in `settings.json`, or turn it off with `AutoTabColor: false`.
+- Tabs can get an automatic color per project. Under **Tab → Folder tab colors**, add a projects folder (for example `C:\Projects`); every folder inside it then gets its own tab color whenever you `cd` into it.
 
 ![Toast](docs/toast.png)
 
@@ -127,7 +135,7 @@ All in `%APPDATA%\WTBar`:
 
 | File | Contents |
 |------|----------|
-| `settings.json` | Toolbar state: theme, dock, size, hidden buttons (`Hidden`), hotkeys, toast threshold (`ToastSeconds`), AI provider and model. |
+| `settings.json` | Toolbar state: theme, dock, size, hidden buttons (`Hidden`), hotkeys, toast threshold (`ToastSeconds`), project folders for tab colors (`ColorRoots`), AI provider and model. |
 | `config.json` | Your layouts, workspaces, snippets and SSH hosts. Created with examples on first run. |
 | `runbooks\*.md` | Runbooks for the side panel. |
 | `wt-backups\` | A copy of Terminal's `settings.json` from before each change WTBar made. |
@@ -166,3 +174,14 @@ Layout `args` are passed to `wt -w 0` as they are; see the [wt command line docs
 ## Changes to Windows Terminal settings
 
 Some features add actions and key bindings to Terminal's `settings.json` the first time you use them: tab rename, tab color and opacity use Ctrl+Alt+Shift+F1 to F12, and Terminal look changes schemes, fonts and opacity. WTBar backs up the file before every change, and **Terminal look → Undo last Terminal settings change** puts the previous version back.
+
+## Known limitations
+
+- The exe is not code-signed, so SmartScreen warns on first run.
+- Tested on Windows 11 with one monitor at 1920×1200, 100% scaling. Multiple monitors and Windows 10 should work but have not been tested yet.
+- The shell bridge, history search and snippets with placeholders assume PowerShell 7. Other shells get every other feature.
+- Buttons work by sending Terminal's default key bindings. If you have rebound one of them (for example Ctrl+Shift+T), that button sends the old keys.
+
+## License
+
+[MIT](LICENSE)

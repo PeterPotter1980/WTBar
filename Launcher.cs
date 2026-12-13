@@ -12,7 +12,7 @@ using System.Windows.Media;
 
 namespace WTBar;
 
-// Drop 2: launcher, structured workspaces, Terminal look switcher, quick select, settings.json patching.
+// Launcher, structured workspaces, Terminal look switcher, quick select, settings.json patching.
 partial class Bar
 {
     // ---------- settings.json patching ----------

@@ -8,7 +8,7 @@ using System.Windows.Threading;
 
 namespace WTBar;
 
-// Leftovers from the plan: tab quick-actions, session restore, CPU/RAM sparkline.
+// Tab quick-actions, session restore, CPU/RAM sparkline.
 partial class Bar
 {
     // ---------- tab quick-actions ----------
@@ -49,6 +49,10 @@ partial class Bar
         items.Add(colors);
         items.Add(Item("More see-through (opacity -10%)", () => RunBound("User.WTBarOpacityDown", new JsonObject { ["action"] = "adjustOpacity", ["opacity"] = -10, ["relative"] = true }, "ctrl+alt+shift+f10")));
         items.Add(Item("Less see-through (opacity +10%)", () => RunBound("User.WTBarOpacityUp", new JsonObject { ["action"] = "adjustOpacity", ["opacity"] = 10, ["relative"] = true }, "ctrl+alt+shift+f11")));
+
+        var folders = new MenuItem { Header = "Folder tab colors", Foreground = fg };
+        foreach (var i in FolderColorItems()) { i.Foreground = fg; folders.Items.Add(i); }
+        items.Add(folders);
 
         bool restore = (string?)ReadWtSettingsNode()?["firstWindowPreference"] == "persistedWindowLayouts";
         items.Add(Check("Reopen my tabs and panes when Terminal starts", restore,

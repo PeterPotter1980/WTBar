@@ -15,7 +15,7 @@ using System.Windows.Threading;
 
 namespace WTBar;
 
-// Drop 3: shell bridge, finished-command toasts, tab sidebar, runbooks.
+// Shell bridge, finished-command toasts, tab sidebar, runbooks.
 partial class Bar
 {
     // ---------- shell bridge ----------

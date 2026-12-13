@@ -187,7 +187,7 @@ partial class Bar
 
     void AutoTabColor(ShellEvent e)
     {
-        if (!cfg.AutoTabColor || e.Dir.Length == 0) return;
+        if (!cfg.AutoTabColor || cfg.ColorRoots.Count == 0 || e.Dir.Length == 0) return;
         var color = FolderColor(e.Dir);
         sessionColor.TryGetValue(e.Session, out var had);
         if (color == had || (color == null && !sessionColor.ContainsKey(e.Session))) return;
