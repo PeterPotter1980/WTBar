@@ -320,7 +320,7 @@ partial class Bar : Window
         hist.Click += (_, _) => Picker.Open(this, theme, "History", HistoryEntries(), s => { if (EnsureWt()) Native.TypeText(s); });
         panel.Children.Add(hist);
         var dirs = new Button { Style = btnStyle, ToolTip = "Jump: open a new tab in a frequent directory (zoxide)", Focusable = false, Content = Glyph(G(0xE8B7)) };
-        dirs.Click += (_, _) => Picker.Open(this, theme, "Jump to directory", ZoxideDirs(), d => Wt($"nt -d \"{d.TrimEnd('\\')}\\\\\""), paths: true);
+        dirs.Click += (_, _) => Picker.Open(this, theme, "Jump to directory", ZoxideDirs(), d => Wt($"nt -d {WtDir(d)}"), paths: true);
         panel.Children.Add(dirs);
         var ai = new Button { Style = btnStyle, ToolTip = "Ask AI for a command (typed, never run). Right-click: AI settings", Focusable = false, Content = Glyph(G(0xE99A)) };
         ai.Click += (_, _) => AskAi();
@@ -823,6 +823,10 @@ partial class Bar : Window
         Native.Chord(Array.Empty<ushort>(), 0x0D);
     }
 
+    // wt splits its command line on ";" into subcommands: escape it and drop quotes in values that come from outside.
+    static string WtArg(string s) => "\"" + s.Replace("\"", "").Replace(";", "\\;") + "\"";
+    // A folder for -d; the doubled trailing backslash keeps the closing quote from being escaped.
+    static string WtDir(string d) => "\"" + d.TrimEnd('\\').Replace("\"", "").Replace(";", "\\;") + "\\\\\"";
     static void Wt(string args) =>
         Process.Start(new ProcessStartInfo("wt.exe", "-w 0 " + args) { UseShellExecute = true });
 
@@ -934,7 +938,7 @@ partial class Bar : Window
     }
 
     static void OpenHost(Host h) =>
-        Wt($"nt --title \"{(h.Color == ProdRed ? "PROD ⚠ " : "")}{h.Name}\" --suppressApplicationTitle {(h.Color != null ? $"--tabColor \"{h.Color}\" " : "")}ssh {h.Target}");
+        Wt($"nt --title {WtArg((h.Color == ProdRed ? "PROD ⚠ " : "") + h.Name)} --suppressApplicationTitle {(h.Color != null ? $"--tabColor {WtArg(h.Color)} " : "")}ssh {WtArg(h.Target)}");
 
     IEnumerable<MenuItem> HostItems()
     {

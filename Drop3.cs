@@ -26,7 +26,8 @@ partial class Bar
     string? lastDir;
     TextBlock? statusText;
 
-    const string PipeName = "WTBar";
+    // Per-user name, so other accounts on the PC never share the pipe.
+    static readonly string PipeName = "WTBar-" + WindowsIdentity.GetCurrent().User!.Value;
     static string BridgeFile => Path.Combine(Path.GetDirectoryName(Settings.File_)!, "bridge.ps1");
     static string PsProfile => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PowerShell", "profile.ps1");
     const string ProfileMarker = "# WTBar shell bridge";
@@ -53,7 +54,7 @@ partial class Bar
                             $msg.cmd = $h.CommandLine; $msg.ok = $ok; $msg.code = $code
                             $msg.ms = [long]($h.EndExecutionTime - $h.StartExecutionTime).TotalMilliseconds
                         }
-                        $c = [System.IO.Pipes.NamedPipeClientStream]::new('.', 'WTBar', [System.IO.Pipes.PipeDirection]::Out)
+                        $c = [System.IO.Pipes.NamedPipeClientStream]::new('.', ('WTBar-' + [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value), [System.IO.Pipes.PipeDirection]::Out)
                         $c.Connect(40)
                         $b = [System.Text.Encoding]::UTF8.GetBytes(($msg | ConvertTo-Json -Compress))
                         $c.Write($b, 0, $b.Length)
@@ -99,7 +100,7 @@ partial class Bar
                     sec.AddAccessRule(new PipeAccessRule(WindowsIdentity.GetCurrent().User!, PipeAccessRights.ReadWrite | PipeAccessRights.CreateNewInstance, AccessControlType.Allow));
                     sec.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null), PipeAccessRights.FullControl, AccessControlType.Allow));
                     using var server = NamedPipeServerStreamAcl.Create(PipeName, PipeDirection.In, NamedPipeServerStream.MaxAllowedServerInstances,
-                        PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0, sec);
+                        PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.FirstPipeInstance, 0, 0, sec);   // fails if another process already owns the name
                     await server.WaitForConnectionAsync(ct);
                     using var ms = new MemoryStream();
                     var read = server.CopyToAsync(ms, ct);
@@ -167,7 +168,7 @@ partial class Bar
             if (lastDir is string dir && Directory.Exists(dir))
             {
                 Add(Item("Open folder in Explorer", () => Process.Start("explorer.exe", $"\"{dir}\"")));
-                Add(Item("New tab in this folder", () => Wt($"nt -d \"{dir.TrimEnd('\\')}\\\\\"")));
+                Add(Item("New tab in this folder", () => Wt($"nt -d {WtDir(dir)}")));
             }
             var toast = new MenuItem { Header = "Toast when a command takes longer than", Foreground = fg };
             foreach (var s in new[] { 0, 5, 10, 30, 60, 300 })

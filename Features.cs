@@ -143,7 +143,7 @@ partial class Bar
         AddMenu("AI", AiItems().Skip(1));
         AddMenu("Dock", DockItems());
         AddMenu("Bar", ThemeItems());
-        foreach (var d in ZoxideDirs()) { var dir = d; Add($"{"Dir",-9} {dir}", () => Wt($"nt -d \"{dir.TrimEnd('\\')}\\\\\"")); }
+        foreach (var d in ZoxideDirs()) { var dir = d; Add($"{"Dir",-9} {dir}", () => Wt($"nt -d {WtDir(dir)}")); }
         foreach (var h in HistoryEntries().Take(500)) { var cmd = h; Add($"{"History",-9} {cmd.Replace("\n", " ⏎ ")}", () => { if (EnsureWt()) Native.TypeText(cmd); }); }
 
         var hint = hotkeyErrors.Count > 0 ? "hotkey problem: " + string.Join("; ", hotkeyErrors) : "type to filter, Enter to run, Esc to close";
