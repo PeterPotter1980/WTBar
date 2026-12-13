@@ -23,6 +23,11 @@ static class Native
     [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i);
     [DllImport("user32.dll")] public static extern int SetWindowLong(IntPtr h, int i, int v);
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int vk);
+    [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
+    [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(POINT p);
+    [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr h, uint flags);
+    public struct POINT { public int X, Y; }
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
@@ -208,6 +213,7 @@ partial class Bar : Window
             ResizeBorderThickness = new Thickness(Pad + 2), UseAeroCaptionButtons = false,
         });
         theme = Themes.FirstOrDefault(t => t.Name == cfg.Theme) ?? Themes[0];
+        EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.OpenedEvent, new RoutedEventHandler((s, _) => CloseOnOutsideClick((ContextMenu)s)));
 
         Build();
 
@@ -241,6 +247,24 @@ partial class Bar : Window
         Closed += (_, _) => { cts.Cancel(); foreach (var c in closers) c.Close(); side?.Close(); };
     }
 
+    // The bar never takes focus, so WPF misses clicks in other windows and the menu would stay open; close it ourselves.
+    static void CloseOnOutsideClick(ContextMenu m)
+    {
+        bool wasDown = true;
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(40) };
+        timer.Tick += (_, _) =>
+        {
+            if (!m.IsOpen) { timer.Stop(); return; }
+            bool down = (Native.GetAsyncKeyState(0x01) & 0x8000) != 0 || (Native.GetAsyncKeyState(0x02) & 0x8000) != 0;
+            if (down && !wasDown && Native.GetCursorPos(out var p))
+            {
+                Native.GetWindowThreadProcessId(Native.GetAncestor(Native.WindowFromPoint(p), 2), out var pid);
+                if (pid != Environment.ProcessId) { m.IsOpen = false; timer.Stop(); }
+            }
+            wasDown = down;
+        };
+        timer.Start();
+    }
     static T? FindParent<T>(DependencyObject d) where T : DependencyObject
     {
         while (d != null) { if (d is T t) return t; d = d is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d); }
@@ -276,11 +300,73 @@ partial class Bar : Window
           </Style>
           """);
 
+    // Dark menus that follow the theme: one check column, an arrow for submenus, and submenus in the same colors.
+    static void ApplyMenuTheme(Theme t)
+    {
+        const string ns = "xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"";
+        string bg = Hex(A(t.Bg, 255)), fg = Hex(t.Fg), acc = Hex(t.Accent), hi = Hex(A(t.Accent, 55)), line = Hex(A(t.Accent, 150)), sep = Hex(A(t.Accent, 70));
+        const string icons = "Segoe Fluent Icons, Segoe MDL2 Assets";
+        const string openBinding = "{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}";
+        var res = Application.Current.Resources;
+        res[typeof(ContextMenu)] = XamlReader.Parse($$"""
+          <Style {{ns}} TargetType="ContextMenu">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="Foreground" Value="{{fg}}"/>
+            <Setter Property="Template"><Setter.Value>
+              <ControlTemplate TargetType="ContextMenu">
+                <Border Background="{{bg}}" BorderBrush="{{line}}" BorderThickness="1" Padding="2">
+                  <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/></ScrollViewer>
+                </Border>
+              </ControlTemplate>
+            </Setter.Value></Setter>
+          </Style>
+          """);
+        res[MenuItem.SeparatorStyleKey] = XamlReader.Parse($$"""
+          <Style {{ns}} TargetType="Separator">
+            <Setter Property="Template"><Setter.Value>
+              <ControlTemplate TargetType="Separator"><Border Height="1" Margin="8,3" Background="{{sep}}"/></ControlTemplate>
+            </Setter.Value></Setter>
+          </Style>
+          """);
+        res[typeof(MenuItem)] = XamlReader.Parse($$"""
+          <Style {{ns}} TargetType="MenuItem">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="Foreground" Value="{{fg}}"/>
+            <Setter Property="Template"><Setter.Value>
+              <ControlTemplate TargetType="MenuItem">
+                <Border x:Name="bd" Background="Transparent" CornerRadius="3" Padding="4,5,10,5" SnapsToDevicePixels="True">
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <TextBlock x:Name="chk" Text="&#xE73E;" FontFamily="{{icons}}" FontSize="12" Foreground="{{acc}}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+                    <ContentPresenter ContentSource="Icon" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="arrow" Grid.Column="2" Text="&#xE76C;" FontFamily="{{icons}}" FontSize="9" Margin="16,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                    <Popup x:Name="PART_Popup" Placement="Right" HorizontalOffset="6" VerticalOffset="-7" AllowsTransparency="True" Focusable="False" PopupAnimation="Fade"
+                           IsOpen="{{openBinding}}">
+                      <Border Background="{{bg}}" BorderBrush="{{line}}" BorderThickness="1" Padding="2">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/></ScrollViewer>
+                      </Border>
+                    </Popup>
+                  </Grid>
+                </Border>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsChecked" Value="True"><Setter TargetName="chk" Property="Visibility" Value="Visible"/></Trigger>
+                  <Trigger Property="Role" Value="SubmenuHeader"><Setter TargetName="arrow" Property="Visibility" Value="Visible"/></Trigger>
+                  <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="bd" Property="Background" Value="{{hi}}"/></Trigger>
+                  <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value></Setter>
+          </Style>
+          """);
+    }
+
     void Build()
     {
         bool vertical = cfg.Dock is "left" or "right" || (cfg.Dock == "float" && cfg.Vertical);
         double size = compact ? 28 : 32;
         btnStyle = MakeButtonStyle(theme, size, compact ? 13 : 15);
+        ApplyMenuTheme(theme);
         var accent = new SolidColorBrush(theme.Accent);
 
         bool oneRow = !vertical && cfg.OneRow;
