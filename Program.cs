@@ -83,8 +83,23 @@ static class Native
     }
 
     // Visible frame of a window in physical pixels (excludes the invisible resize border).
-    public static Rect Frame(IntPtr h) =>
-        DwmGetWindowAttribute(h, 9, out var r, Marshal.SizeOf<RECT>()) == 0 ? new Rect(r.L, r.T, r.R - r.L, r.B - r.T) : Rect.Empty;
+    [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr ctx);
+
+    // Terminal's visible frame in this app's coordinates. DWM reports real pixels, but this app is
+    // system-DPI aware, so on a monitor with a different scale its coordinates are stretched;
+    // the window rect, read both ways, gives the factor.
+    public static Rect Frame(IntPtr h)
+    {
+        if (DwmGetWindowAttribute(h, 9, out var d, Marshal.SizeOf<RECT>()) != 0) return Rect.Empty;
+        var old = SetThreadDpiAwarenessContext(new IntPtr(-4));   // per-monitor v2: real pixels
+        GetWindowRect(h, out var p);
+        SetThreadDpiAwarenessContext(old);
+        GetWindowRect(h, out var l);
+        double pw = p.R - p.L, ph = p.B - p.T;
+        if (old == IntPtr.Zero || pw <= 0 || ph <= 0) return new Rect(d.L, d.T, d.R - d.L, d.B - d.T);
+        double sx = (l.R - l.L) / pw, sy = (l.B - l.T) / ph;
+        return new Rect(l.L + (d.L - p.L) * sx, l.T + (d.T - p.T) * sy, (d.R - d.L) * sx, (d.B - d.T) * sy);
+    }
 
     public static void NoActivate(Window w)
     {
