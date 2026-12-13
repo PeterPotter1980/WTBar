@@ -1139,6 +1139,16 @@ partial class Bar : Window
     static void Main()
     {
         if (Bar.ElevateAtStartup(Settings.Load())) return;
+        // One toolbar per Windows session. Wait a few seconds first: when WTBar restarts itself
+        // as administrator, the old copy is still closing.
+        using var single = new Mutex(false, @"Local\WTBar-single-instance");
+        bool owned;
+        try { owned = single.WaitOne(TimeSpan.FromSeconds(5)); } catch (AbandonedMutexException) { owned = true; }
+        if (!owned)
+        {
+            MessageBox.Show("WTBar is already running. Look for it above your Terminal window, or close the other copy first.", "WTBar", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
         var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
         app.DispatcherUnhandledException += (_, e) =>
         {
