@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.5 (2026-12-13)
+
+- The toolbar now lines up with Terminal on a second monitor that uses a different display scale (for example 100% next to a 125% laptop screen).
+
 ## 0.2.4 (2026-12-13)
 
 - Only one copy of WTBar runs at a time; starting a second one says it's already running instead of drawing a second toolbar.

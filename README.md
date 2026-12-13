@@ -186,7 +186,7 @@ Some features add actions and key bindings to Terminal's `settings.json` the fir
 ## Known limitations
 
 - The exe is not code-signed, so SmartScreen warns on first run.
-- Tested on Windows 11 with one monitor at 1920×1200, 100% scaling. Multiple monitors and Windows 10 should work but have not been tested yet.
+- Tested on Windows 11 with a 125% laptop screen and a 100% second monitor. On a monitor whose scale differs from the main one, Windows stretches the toolbar, so it can look slightly soft there. Windows 10 should work but has not been tested yet.
 - The shell bridge, history search and snippets with placeholders assume PowerShell 7. Other shells get every other feature.
 - Buttons work by sending Terminal's default key bindings. If you have rebound one of them (for example Ctrl+Shift+T), that button sends the old keys.
 
