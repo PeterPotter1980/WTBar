@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2 (2026-12-13)
+
+- When Terminal goes fullscreen, a docked toolbar now stays on screen, just inside the top (or side) edge, so you can always switch back.
+- Fullscreen is detected on the monitor Terminal is on, not only the primary one.
+
 ## 0.2.1 (2026-12-13)
 
 - Menus and submenus use the toolbar theme: dark background, one checkmark column, an arrow on items that open a submenu.
