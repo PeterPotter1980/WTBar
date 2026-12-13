@@ -30,6 +30,15 @@ partial class Bar
         return new Rect(mi.Work.L / k, mi.Work.T / k, (mi.Work.R - mi.Work.L) / k, (mi.Work.B - mi.Work.T) / k);
     }
 
+    // True when Terminal's frame (DIPs) covers its whole monitor, taskbar included.
+    bool IsFullscreen(IntPtr hwnd, Rect frame)
+    {
+        var mi = new MonitorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<MonitorInfo>() };
+        if (hwnd == IntPtr.Zero || !GetMonitorInfo(MonitorFromWindow(hwnd, 2), ref mi))
+            return frame.Width >= SystemParameters.PrimaryScreenWidth - 1 && frame.Height >= SystemParameters.PrimaryScreenHeight - 1;
+        double k = Dpi;
+        return frame.Width >= (mi.Monitor.R - mi.Monitor.L) / k - 2 && frame.Height >= (mi.Monitor.B - mi.Monitor.T) / k - 2;
+    }
     // ---------- customize buttons ----------
 
     readonly List<(string Id, string Glyph, string Font)> allButtons = new();

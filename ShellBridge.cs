@@ -254,7 +254,7 @@ partial class Bar
     void PlaceSide(WtState s)
     {
         var r = wtDip;
-        bool fullscreen = !r.IsEmpty && r.Width >= SystemParameters.PrimaryScreenWidth - 1 && r.Height >= SystemParameters.PrimaryScreenHeight - 1;
+        bool fullscreen = !r.IsEmpty && IsFullscreen(lastWt, r);
         if (cfg.Side == "" || !IsVisible || r.IsEmpty || fullscreen)
         {
             if (side?.IsVisible == true) side.Hide();

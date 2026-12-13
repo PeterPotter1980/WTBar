@@ -673,7 +673,7 @@ partial class Bar : Window
             if (compact) { compact = false; Build(); }
             var wa = WorkAreaOf(lastWt);
             var r = wtDip;
-            bool fullscreen = r.Width >= SystemParameters.PrimaryScreenWidth - 1 && r.Height >= SystemParameters.PrimaryScreenHeight - 1;
+            bool fullscreen = IsFullscreen(lastWt, r);
             const double titleBar = 40;
             if (cfg.Dock == "top")
             {
@@ -690,7 +690,8 @@ partial class Bar : Window
                     MoveWt(r);
                 }
                 Left = r.Left + (r.Width - ActualWidth) / 2;
-                Top = r.Top - ActualHeight + Pad;
+                // Fullscreen Terminal leaves no room outside it, so the bar sits just inside its top edge.
+                Top = fullscreen ? r.Top + 4 - Pad : r.Top - ActualHeight + Pad;
             }
             else
             {
@@ -707,8 +708,8 @@ partial class Bar : Window
                     r = left ? new Rect(wa.Left + w, b.Top, width, b.Height) : new Rect(b.Left, b.Top, Math.Min(width, wa.Right - w - b.Left), b.Height);
                     MoveWt(r);
                 }
-                Top = r.Top + titleBar - Pad;
-                Left = left ? r.Left - w - Pad : r.Right - Pad;
+                Top = r.Top + (fullscreen ? 4 : titleBar) - Pad;
+                Left = fullscreen ? (left ? r.Left + 4 - Pad : r.Right - w - 4 - Pad) : left ? r.Left - w - Pad : r.Right - Pad;
             }
         }
         finally { applyingDock = false; }
