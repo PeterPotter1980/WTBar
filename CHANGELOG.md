@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.3 (2026-12-13)
+
+- Clicking the toolbar no longer undocks it; it only floats if you actually drag it somewhere.
+- Drop a floating toolbar on Terminal's top edge to dock it again.
+
 ## 0.2.2 (2026-12-13)
 
 - When Terminal goes fullscreen, a docked toolbar now stays on screen, just inside the top (or side) edge, so you can always switch back.
