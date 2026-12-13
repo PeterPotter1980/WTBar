@@ -1,6 +1,8 @@
 # WTBar
 
-A floating toolbar for [Windows Terminal](https://github.com/microsoft/terminal). It snaps to the Terminal window and gives you one-click buttons for splits, panes, tabs, fonts, SSH hosts, history, workspaces, snippets, runbooks, an AI command helper and more. Every button can be hidden or shown at any time.
+A toolbar for [Windows Terminal](https://github.com/microsoft/terminal) that sits just outside the Terminal window and gives you one-click buttons for splits, panes, tabs, fonts, SSH hosts, history, workspaces, snippets, runbooks, an AI command helper and more. Every button can be hidden or shown at any time.
+
+Most buttons are shortcuts to features Windows Terminal already has. WTBar makes them one click instead of a key combo you have to remember, and adds extras like SSH hosts, workspaces, runbooks and an AI helper. It's a ~400 KB app that uses no CPU while you're not clicking it.
 
 ![WTBar docked on top of Windows Terminal](docs/hero.png)
 
@@ -20,6 +22,8 @@ dotnet build -c Release
 ```
 
 WTBar asks for administrator rights on start. It sends keystrokes to Terminal and reads its panes through UI Automation, and Windows only allows that when WTBar runs at the same level as Terminal. If your Terminal profiles run as administrator, WTBar has to as well.
+
+By default the toolbar snaps to the top of the Terminal window, outside it. If Terminal is maximized, WTBar shrinks it just enough to make room for the toolbar above, on whichever monitor Terminal is on. Use **Dock** to snap it to the left or right side instead, or to float it anywhere; it remembers your choice and position.
 
 The toolbar shows itself whenever a Terminal window is in front and hides otherwise (use **Pin** to keep it visible).
 

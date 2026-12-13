@@ -14,6 +14,22 @@ namespace WTBar;
 // Customizable buttons, smarter toasts, per-folder tab colors, AI command helper.
 partial class Bar
 {
+    // ---------- work area of the monitor Terminal is on ----------
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr mon, ref MonitorInfo mi);
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    struct MonitorInfo { public int Size; public Native.RECT Monitor, Work; public uint Flags; }
+
+    // In DIPs; falls back to the primary work area.
+    Rect WorkAreaOf(IntPtr hwnd)
+    {
+        var mi = new MonitorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<MonitorInfo>() };
+        if (hwnd == IntPtr.Zero || !GetMonitorInfo(MonitorFromWindow(hwnd, 2), ref mi)) return SystemParameters.WorkArea;
+        double k = Dpi;
+        return new Rect(mi.Work.L / k, mi.Work.T / k, (mi.Work.R - mi.Work.L) / k, (mi.Work.B - mi.Work.T) / k);
+    }
+
     // ---------- customize buttons ----------
 
     readonly List<(string Id, string Glyph, string Font)> allButtons = new();

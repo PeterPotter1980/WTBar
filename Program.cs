@@ -96,7 +96,7 @@ class Settings
 {
     public string Theme { get; set; } = "Neon Cyan";
     public bool Vertical { get; set; }
-    public string Dock { get; set; } = "float";   // float | top | left | right
+    public string Dock { get; set; } = "top";   // float | top | left | right
     public double Left { get; set; } = double.NaN;
     public double Top { get; set; } = double.NaN;
     public double Width { get; set; }
@@ -570,7 +570,7 @@ partial class Bar : Window
         try
         {
             if (compact) { compact = false; Build(); }
-            var wa = SystemParameters.WorkArea;
+            var wa = WorkAreaOf(lastWt);
             var r = wtDip;
             bool fullscreen = r.Width >= SystemParameters.PrimaryScreenWidth - 1 && r.Height >= SystemParameters.PrimaryScreenHeight - 1;
             const double titleBar = 40;

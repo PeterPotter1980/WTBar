@@ -26,8 +26,9 @@ partial class Bar
     string? lastDir;
     TextBlock? statusText;
 
-    // Per-user name, so other accounts on the PC never share the pipe.
-    static readonly string PipeName = "WTBar-" + WindowsIdentity.GetCurrent().User!.Value;
+    // A new random name each start, published in a file only this user can read, so no other account can predict or squat it.
+    static readonly string PipeName = "WTBar-" + Guid.NewGuid().ToString("N");
+    static string PipeFile => Path.Combine(Path.GetDirectoryName(Settings.File_)!, "pipe");
     static string BridgeFile => Path.Combine(Path.GetDirectoryName(Settings.File_)!, "bridge.ps1");
     static string PsProfile => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PowerShell", "profile.ps1");
     const string ProfileMarker = "# WTBar shell bridge";
@@ -54,7 +55,8 @@ partial class Bar
                             $msg.cmd = $h.CommandLine; $msg.ok = $ok; $msg.code = $code
                             $msg.ms = [long]($h.EndExecutionTime - $h.StartExecutionTime).TotalMilliseconds
                         }
-                        $c = [System.IO.Pipes.NamedPipeClientStream]::new('.', ('WTBar-' + [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value), [System.IO.Pipes.PipeDirection]::Out)
+                        $n = [System.IO.File]::ReadAllText("$env:APPDATA\WTBar\pipe").Trim()
+                        $c = [System.IO.Pipes.NamedPipeClientStream]::new('.', $n, [System.IO.Pipes.PipeDirection]::Out, [System.IO.Pipes.PipeOptions]::None, [System.Security.Principal.TokenImpersonationLevel]::Anonymous)
                         $c.Connect(40)
                         $b = [System.Text.Encoding]::UTF8.GetBytes(($msg | ConvertTo-Json -Compress))
                         $c.Write($b, 0, $b.Length)
@@ -89,7 +91,7 @@ partial class Bar
 
     void StartBridge(CancellationToken ct)
     {
-        try { File.WriteAllText(BridgeFile, BridgeScript); } catch { }
+        try { File.WriteAllText(BridgeFile, BridgeScript); File.WriteAllText(PipeFile, PipeName); } catch { }
         Task.Run(async () =>
         {
             while (!ct.IsCancellationRequested)
