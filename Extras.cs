@@ -47,7 +47,7 @@ partial class Bar
     {
         if (e is not FrameworkElement f) return null;
         var s = f.Tag as string ?? f.ToolTip as string;
-        if (string.IsNullOrWhiteSpace(s) || f.ToolTip?.ToString() == "Drag to move (unsnaps)") return null;
+        if (string.IsNullOrWhiteSpace(s) || f.ToolTip?.ToString()?.StartsWith("Drag to move") == true) return null;
         foreach (var cut in new[] { " (", ":" }) { var i = s.IndexOf(cut, StringComparison.Ordinal); if (i > 0) s = s[..i]; }
         return s.Trim();
     }

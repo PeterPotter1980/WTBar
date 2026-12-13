@@ -228,8 +228,17 @@ partial class Bar : Window
         {
             if (e.OriginalSource is DependencyObject d && FindParent<ButtonBase>(d) != null) return;
             if (e.ButtonState != MouseButtonState.Pressed) return;
-            if (cfg.Dock != "float") { cfg.Dock = "float"; Build(); }
-            DragMove(); KeepOnScreen(); SaveGeometry();
+            // A docked bar only turns into a floating one if it was actually moved, and dropping it
+            // on Terminal's top edge docks it again.
+            double x0 = Left, y0 = Top;
+            dragging = true;
+            try { DragMove(); } finally { dragging = false; }
+            bool moved = Math.Abs(Left - x0) > 6 || Math.Abs(Top - y0) > 6;
+            if (!moved) { if (cfg.Dock != "float") ApplyDock(); return; }
+            if (!wtDip.IsEmpty && Math.Abs(Top + ActualHeight - Pad - wtDip.Top) < 45 && Left < wtDip.Right && Left + ActualWidth > wtDip.Left)
+            { SetDock("top"); return; }
+            if (cfg.Dock != "float") { cfg.Dock = "float"; cfg.Save(); Build(); }
+            KeepOnScreen(); SaveGeometry();
         };
         SourceInitialized += (_, _) =>
         {
@@ -385,7 +394,7 @@ partial class Bar : Window
             Text = vertical ? "⋯" : "⋮", FontSize = 16, FontWeight = FontWeights.Bold, Foreground = accent,
             Width = vertical ? size : 14, Height = vertical ? 14 : size, TextAlignment = TextAlignment.Center,
             Padding = vertical ? new Thickness(0) : new Thickness(0, size / 2 - 11, 0, 0),
-            Cursor = Cursors.SizeAll, ToolTip = "Drag to move (unsnaps)", Background = Brushes.Transparent,
+            Cursor = Cursors.SizeAll, ToolTip = "Drag to move (drop on Terminal's top edge to dock)", Background = Brushes.Transparent,
         });
 
         foreach (var g in Groups)
@@ -664,9 +673,11 @@ partial class Bar : Window
 
     Rect wtDip = Rect.Empty;
 
+    bool dragging;
+
     void ApplyDock()
     {
-        if (cfg.Dock == "float" || wtDip.IsEmpty) return;
+        if (cfg.Dock == "float" || wtDip.IsEmpty || dragging) return;
         applyingDock = true;
         try
         {
