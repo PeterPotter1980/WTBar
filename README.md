@@ -72,7 +72,7 @@ The toolbar shows itself whenever a Terminal window is in front and hides otherw
 | 38 | Status | With the shell bridge installed, shows the last command's result and duration. Click for the folder actions, the toast threshold and installing or removing the bridge. |
 | 39 | Exit | Closes WTBar. |
 
-If the toolbar is resized to a single row, the buttons that don't fit move behind a **»** button.
+The toolbar stays on one row: buttons that don't fit move behind a **»** button, while the status and exit buttons always stay visible. Untick **Dock → Single row** to let it wrap onto more rows instead.
 
 ## Customize the toolbar
 

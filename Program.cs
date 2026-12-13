@@ -106,7 +106,7 @@ class Settings
     public string QuickSelectHotkey { get; set; } = "ctrl+alt+q";
     public string Side { get; set; } = "";
     public int ToastSeconds { get; set; } = 10;
-    public bool OneRow { get; set; }
+    public bool OneRow { get; set; } = true;
     public bool ShowStats { get; set; } = true;
     public List<string> Hidden { get; set; } = new();
     public bool AutoTabColor { get; set; } = true;
@@ -552,11 +552,18 @@ partial class Bar : Window
         rowPanel.Children.Clear();
         double avail = width - 2 * Pad - 2 - rowPanel.Margin.Left - rowPanel.Margin.Right;
         if (widths.Sum() <= avail) { foreach (var e in rowItems) rowPanel.Children.Add(e); return; }
-        avail -= ofW;
-        double used = 0; int i = 0;
-        for (; i < rowItems.Count && used + widths[i] <= avail; i++) { rowPanel.Children.Add(rowItems[i]); used += widths[i]; }
-        for (; i < rowItems.Count; i++) overflowWrap.Children.Add(rowItems[i]);
+        // The status and exit buttons always stay on the row; the rest overflow from the end.
+        var pinned = rowItems.Select((e, k) => (e, k)).Where(x => ButtonId(x.e) is "Last command status" or "Exit toolbar").ToList();
+        avail -= ofW + pinned.Sum(x => widths[x.k]);
+        double used = 0; bool full = false;
+        for (int i = 0; i < rowItems.Count; i++)
+        {
+            if (pinned.Any(x => x.k == i)) continue;
+            if (!full && used + widths[i] <= avail) { rowPanel.Children.Add(rowItems[i]); used += widths[i]; }
+            else { full = true; overflowWrap.Children.Add(rowItems[i]); }
+        }
         rowPanel.Children.Add(overflowBtn);
+        foreach (var x in pinned) rowPanel.Children.Add(x.e);
     }
 
     double Dpi => PresentationSource.FromVisual(this)?.CompositionTarget.TransformToDevice.M11 ?? 1.0;
