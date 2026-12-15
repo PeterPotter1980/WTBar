@@ -178,6 +178,8 @@ partial class Bar : Window
     Theme theme = Themes[0];
     Style btnStyle = null!;
     bool pinned, compact, applyingDock;
+    DateTime forceShowUntil;
+    public const string ShowEventName = @"Local\WTBar-show";
     static string G(int cp) => ((char)cp).ToString();
     IntPtr lastWt;
     readonly List<PaneCloser> closers = new();
@@ -267,7 +269,7 @@ partial class Bar : Window
                 return IntPtr.Zero;
             });
         };
-        Loaded += (_, _) => { RestoreGeometry(); _ = Task.Run(() => PollLoop(cts.Token)); StartBridge(cts.Token); };
+        Loaded += (_, _) => { RestoreGeometry(); _ = Task.Run(() => PollLoop(cts.Token)); StartBridge(cts.Token); StartShowListener(cts.Token); };
         Closed += (_, _) => { cts.Cancel(); foreach (var c in closers) c.Close(); side?.Close(); };
     }
 
@@ -790,6 +792,18 @@ partial class Bar : Window
         }
     }
 
+    // A second launch signals this event instead of showing a dialog; keep the bar visible for a few seconds.
+    void StartShowListener(CancellationToken ct)
+    {
+        var ev = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+        new Thread(() =>
+        {
+            var handles = new[] { ev, ct.WaitHandle };
+            while (WaitHandle.WaitAny(handles) == 0)
+                Dispatcher.BeginInvoke(() => { forceShowUntil = DateTime.UtcNow.AddSeconds(10); if (!IsVisible) Show(); });
+        }) { IsBackground = true }.Start();
+    }
+
     bool IsOurs(IntPtr h)
     {
         if (h == new WindowInteropHelper(this).Handle) return true;
@@ -806,8 +820,8 @@ partial class Bar : Window
         double k = Dpi;
         wtDip = s.Frame.IsEmpty ? Rect.Empty : new Rect(s.Frame.X / k, s.Frame.Y / k, s.Frame.Width / k, s.Frame.Height / k);
 
-        bool show = pinned || wtActive || ours;
-        if (cfg.Dock != "float" && wtDip.IsEmpty && !pinned) show = false;
+        bool show = pinned || wtActive || ours || DateTime.UtcNow < forceShowUntil;
+        if (cfg.Dock != "float" && wtDip.IsEmpty && !pinned && DateTime.UtcNow >= forceShowUntil) show = false;
         if (show && !IsVisible) Show();
         else if (!show && IsVisible) Hide();
         if (IsVisible && cfg.Dock != "float") ApplyDock();
@@ -1161,7 +1175,7 @@ partial class Bar : Window
         try { owned = single.WaitOne(TimeSpan.FromSeconds(5)); } catch (AbandonedMutexException) { owned = true; }
         if (!owned)
         {
-            MessageBox.Show("WTBar is already running. Look for it above your Terminal window, or close the other copy first.", "WTBar", MessageBoxButton.OK, MessageBoxImage.Information);
+            try { using var ev = EventWaitHandle.OpenExisting(Bar.ShowEventName); ev.Set(); } catch { }
             return;
         }
         var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
